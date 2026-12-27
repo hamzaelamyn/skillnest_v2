@@ -1,30 +1,30 @@
 <?php
 
-require './config/database.php';
+require_once './config/database.php';
 
-if (isset($_GET["category_id"])) {
+session_start();
 
-    $CATEGORY = $pdo -> query("SELECT * FROM categories") -> fetchAll();
+$selectedCategory = isset($_GET["category_id"]) ? (int) $_GET["category_id"] : 0;
 
-    if ((int) $_GET["category_id"] === 0) {
-        header("location: index.php");
-    } else {
+$CATEGORY = $pdo -> query("SELECT * FROM categories") -> fetchAll();
 
-        $stmt = $pdo -> prepare("SELECT * FROM courses WHERE status='publie' AND category_id = :category_id");
-        $stmt -> execute(["category_id" => (int) $_GET["category_id"]]);
-    
-        $COURSES = $stmt -> fetchAll(PDO::FETCH_ASSOC);
-    
-    }
+if (isset($_GET["category_id"]) && $selectedCategory === 0) {
+    header("Location: index.php");
+    exit;
+}
+
+if ($selectedCategory > 0) {
+
+    $stmt = $pdo -> prepare("SELECT c.*, cat.nom AS category_name FROM courses AS c INNER JOIN categories AS cat ON c.category_id = cat.id WHERE c.status = 'publie' AND c.category_id = :category_id");
+    $stmt -> execute(["category_id" => $selectedCategory]);
+
+    $COURSES = $stmt -> fetchAll(PDO::FETCH_ASSOC);
 
 } else {
 
-    $CATEGORY = $pdo -> query("SELECT * FROM categories") -> fetchAll();
-    $COURSES = $pdo -> query("SELECT * FROM courses WHERE status='publie'") -> fetchAll();
+    $COURSES = $pdo -> query("SELECT c.*, cat.nom AS category_name FROM courses AS c INNER JOIN categories AS cat ON c.category_id = cat.id WHERE c.status = 'publie'") -> fetchAll();
 
 }
-
-session_start();
 
 ?>
 
@@ -34,7 +34,7 @@ session_start();
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Catalogue des cours</title>
+        <title>Catalogue des cours - SkillNest</title>
         <script src="https://cdn.tailwindcss.com"></script>
     </head>
 
@@ -46,9 +46,17 @@ session_start();
                 <a href="index.php" class="text-lg font-bold text-indigo-600">SkillNest</a>
 
                 <nav class="flex items-center gap-4 text-sm font-medium">
-                    <a href="index.php" class="text-slate-700 hover:text-indigo-600">Courses</a>
-                    <a href="login.php" class="text-slate-700 hover:text-indigo-600">Connexion</a>
-                    <a href="#" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Inscription</a>
+                    <a href="index.php" class="text-indigo-600">Courses</a>
+                    <?php if (isset($_SESSION["user_id"])): ?>
+                        <a href="my_courses.php" class="text-slate-700 hover:text-indigo-600">Mes cours</a>
+                        <?php if (isset($_SESSION["role"]) && $_SESSION["role"] === "admin"): ?>
+                            <a href="admin_add_course.php" class="text-slate-700 hover:text-indigo-600">Ajouter un cours</a>
+                        <?php endif; ?>
+                        <a href="logout.php" class="px-3.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800">Déconnexion</a>
+                    <?php else: ?>
+                        <a href="login.php" class="text-slate-700 hover:text-indigo-600">Connexion</a>
+                        <a href="register.php" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Inscription</a>
+                    <?php endif; ?>
                 </nav>
 
             </div>
@@ -69,7 +77,7 @@ session_start();
                         <option value="0">Toutes les catégories</option>
 
                         <?php foreach ($CATEGORY as $category): ?>
-                            <option value="<?= htmlspecialchars($category["id"]) ?>"><?= htmlspecialchars($category["nom"]) ?></option>
+                            <option value="<?= htmlspecialchars($category["id"]) ?>" <?= $selectedCategory === (int) $category["id"] ? "selected" : "" ?>><?= htmlspecialchars($category["nom"]) ?></option>
                         <?php endforeach; ?>
 
                     </select>
@@ -79,32 +87,46 @@ session_start();
                 </form>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <?php if (empty($COURSES)): ?>
+                <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
+                    Aucun cours publié dans cette catégorie.
+                </div>
+            <?php else: ?>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-                <?php foreach ($COURSES as $course): ?>
+                    <?php foreach ($COURSES as $course): ?>
 
-                    <article class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition">
+                        <article class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition">
 
-                        <div>
+                            <div>
+                                <span class="inline-block text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full mb-3">
+                                    <?= htmlspecialchars($course["category_name"]) ?>
+                                </span>
 
-                            <h2 class="text-lg font-semibold text-slate-900 mb-2">
-                                <p><?= htmlspecialchars($course["titre"]) ?></p>
-                            </h2>
+                                <h2 class="text-lg font-semibold text-slate-900 mb-2">
+                                    <a href="course.php?id=<?= htmlspecialchars($course["id"]) ?>" class="hover:text-indigo-600">
+                                        <?= htmlspecialchars($course["titre"]) ?>
+                                    </a>
+                                </h2>
 
-                            <p class="text-sm text-slate-600 line-clamp-3"><?= htmlspecialchars($course["description"]) ?></p>
+                                <p class="text-sm text-slate-600 line-clamp-3"><?= htmlspecialchars($course["description"]) ?></p>
 
-                        </div>
+                            </div>
 
-                        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
-                            <span class="text-slate-500"><?= htmlspecialchars($course["formateur"]) ?></span>
-                            <span class="font-bold text-green-700"><?= htmlspecialchars($course["prix"]) ?> DH</span>
-                        </div>
+                            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
+                                <span class="text-slate-500"><?= htmlspecialchars($course["formateur"]) ?></span>
+                                <div class="flex items-center gap-3">
+                                    <span class="font-bold text-green-700"><?= htmlspecialchars($course["prix"]) ?> DH</span>
+                                    <a href="course.php?id=<?= htmlspecialchars($course["id"]) ?>" class="text-indigo-600 font-medium hover:underline">Voir</a>
+                                </div>
+                            </div>
 
-                    </article>
+                        </article>
 
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
 
-            </div>
+                </div>
+            <?php endif; ?>
 
         </main>
 

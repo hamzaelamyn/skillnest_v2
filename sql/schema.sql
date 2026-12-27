@@ -37,13 +37,15 @@ CREATE TABLE lessons (
 
     id INT AUTO_INCREMENT PRIMARY KEY,
     course_id INT NOT NULL,
-    titre VARCHAR(100) NOT NULL UNIQUE,
-    position INT NOT NULL DEFAULT 1,
+    titre VARCHAR(100) NOT NULL,
+    position INT NOT NULL DEFAULT 1 CHECK (position > 0),
     minutes INT NOT NULL CHECK (minutes > 0),
+
+    UNIQUE (course_id, position),
 
     FOREIGN KEY (course_id) REFERENCES courses(id)
     ON UPDATE CASCADE
-    ON DELETE RESTRICT
+    ON DELETE CASCADE
 
 );
 
@@ -63,6 +65,7 @@ CREATE TABLE enrollments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     course_id INT NOT NULL,
+    date_inscription DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     progress INT NOT NULL DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
 
     UNIQUE (user_id, course_id),

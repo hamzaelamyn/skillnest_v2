@@ -90,3 +90,11 @@ INSERT INTO enrollments (user_id, course_id, progress) VALUES (8, 4, 100);
 INSERT INTO enrollments (user_id, course_id, progress) VALUES (8, 2, 5);
 
 INSERT INTO enrollments (user_id, course_id, progress) VALUES (9, 5, 65);
+INSERT INTO enrollments (user_id, course_id, progress) VALUES (9, 2, 10);
+INSERT INTO enrollments (user_id, course_id, progress) VALUES (3, 2, 50);
+INSERT INTO enrollments (user_id, course_id, progress) VALUES (3, 3, 75);
+INSERT INTO enrollments (user_id, course_id, progress) VALUES (5, 2, 60);
+INSERT INTO enrollments (user_id, course_id, progress) VALUES (5, 3, 15);
+INSERT INTO enrollments (user_id, course_id, progress) VALUES (6, 3, 80);
+INSERT INTO enrollments (user_id, course_id, progress) VALUES (6, 5, 40);
+INSERT INTO enrollments (user_id, course_id, progress) VALUES (7, 4, 90);
